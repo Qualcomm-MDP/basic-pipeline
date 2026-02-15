@@ -1,0 +1,13 @@
+# Core dependencies
+torch
+transformers
+pillow
+numpy
+matplotlib
+
+# 3D modeling and processing
+trimesh
+pygltflib
+
+# Optional but useful
+pandas

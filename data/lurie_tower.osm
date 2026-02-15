@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="openstreetmap-cgimap 2.1.0 (3720795 spike-07.openstreetmap.org)" copyright="OpenStreetMap and contributors" attribution="http://www.openstreetmap.org/copyright" license="http://opendatacommons.org/licenses/odbl/1-0/">
+ <node id="955407158" visible="true" version="4" changeset="116410321" timestamp="2022-01-21T04:01:51Z" user="yamanq" uid="13624358" lat="42.2919960" lon="-83.7160960">
+  <tag k="entrance" v="yes"/>
+ </node>
+ <node id="957742267" visible="true" version="3" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2920596" lon="-83.7162653"/>
+ <node id="957742269" visible="true" version="3" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2919348" lon="-83.7162657"/>
+ <node id="957742270" visible="true" version="3" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2919345" lon="-83.7160962"/>
+ <node id="957742272" visible="true" version="3" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2920593" lon="-83.7160958"/>
+ <node id="9284813839" visible="true" version="1" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2920595" lon="-83.7161777"/>
+ <node id="9284813840" visible="true" version="1" changeset="114245308" timestamp="2021-11-26T04:45:23Z" user="nvarner" uid="6701387" lat="42.2919347" lon="-83.7161811"/>
+ <way id="82249123" visible="true" version="10" changeset="173652952" timestamp="2025-10-23T02:51:07Z" user="bjanevic" uid="21821241">
+  <nd ref="957742267"/>
+  <nd ref="957742269"/>
+  <nd ref="9284813840"/>
+  <nd ref="957742270"/>
+  <nd ref="955407158"/>
+  <nd ref="957742272"/>
+  <nd ref="9284813839"/>
+  <nd ref="957742267"/>
+  <tag k="building" v="university"/>
+  <tag k="height" v="50.3"/>
+  <tag k="man_made" v="tower"/>
+  <tag k="name" v="Ann and Robert H. Lurie Tower"/>
+  <tag k="name:zh" v="卢琳钟楼"/>
+  <tag k="operator" v="University of Michigan"/>
+  <tag k="tower:construction" v="tower"/>
+  <tag k="tower:type" v="bell_tower"/>
+  <tag k="wikidata" v="Q6704939"/>
+  <tag k="wikipedia" v="en:Lurie Tower"/>
+ </way>
+</osm>

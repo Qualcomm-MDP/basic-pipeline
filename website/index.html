@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MDP Photorealistic OSM Display</title>
+    <meta charset="utf-8">
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            background: #f0f0f0;
+        }
+        h1 {
+            margin: 20px 0;
+            color: #333;
+        }
+        #render-container {
+            width: 1000px;
+            height: 700px;
+            border: 2px solid #ccc;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            background: white;
+        }
+        #info {
+            margin-top: 20px;
+            padding: 10px;
+            background: white;
+            border-radius: 5px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 18px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <h1>MDP Photorealistic OSM Display</h1>
+    <div id="render-container">
+        <div class="loading">Loading model...</div>
+    </div>
+    <div id="info">
+        <strong>Controls:</strong> Left click + drag to rotate | Right click + drag to pan | Scroll to zoom
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+        import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+        const container = document.getElementById('render-container');
+        const loadingDiv = container.querySelector('.loading');
+        
+        // Scene
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87CEEB);
+        
+        // Camera
+        const camera = new THREE.PerspectiveCamera(75, 1000/700, 0.1, 1000);
+        camera.position.set(0, 50, 100);
+        
+        // Renderer
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(1000, 700);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.shadowMap.enabled = true;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.5;
+        container.appendChild(renderer.domElement);
+        
+        // Controls
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.minDistance = 10;
+        controls.maxDistance = 500;
+        
+        // Lighting
+        const ambientLight = new THREE.AmbientLight(0xffffff, 2.5);
+        scene.add(ambientLight);
+
+        const sun = new THREE.DirectionalLight(0xffffff, 2.0);
+        sun.position.set(50, 100, 50);
+        scene.add(sun);
+        
+        const fillLight = new THREE.DirectionalLight(0xffffff, 1.0);
+        fillLight.position.set(-50, 50, -50);
+        scene.add(fillLight);
+
+        // Ground
+        const ground = new THREE.Mesh(
+            new THREE.PlaneGeometry(500, 500),
+            new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 0.8 })
+        );
+        ground.rotation.x = -Math.PI / 2;
+        ground.position.y = -0.1;
+        ground.receiveShadow = true;
+        scene.add(ground);
+
+        scene.add(new THREE.GridHelper(500, 50));
+        
+        // Load 4-sided texture
+        const textureLoader = new THREE.TextureLoader();
+        console.log('Loading 4-sided texture...');
+        
+        const towerTexture = textureLoader.load(
+            '/static/models/tower_texture_4sides.png',
+            () => console.log('✓ 4-sided texture loaded'),
+            undefined,
+            (err) => console.error('✗ Texture error:', err)
+        );
+        towerTexture.colorSpace = THREE.SRGBColorSpace;
+        
+        // Load model
+        const loader = new GLTFLoader();
+        loader.load(
+            '/static/models/lurie_tower.glb',
+            function(gltf) {
+                const model = gltf.scene;
+                console.log('✓ Model loaded');
+                
+                model.traverse((child) => {
+                    if (child.isMesh) {
+                        console.log('Applying vertical-only UVs to:', child.name);
+                        
+                        const geometry = child.geometry;
+                        const position = geometry.attributes.position;
+                        const normal = geometry.attributes.normal;
+                        const uvs = [];
+                        
+                        geometry.computeBoundingBox();
+                        const bbox = geometry.boundingBox;
+                        
+                        const centerX = (bbox.max.x + bbox.min.x) / 2;
+                        const centerY = (bbox.max.y + bbox.min.y) / 2;
+                        const sizeX = bbox.max.x - bbox.min.x;
+                        const sizeY = bbox.max.y - bbox.min.y;
+                        const height = bbox.max.z - bbox.min.z;
+                        
+                        console.log('Bounding box:', bbox);
+                        console.log('Size:', sizeX, sizeY, height);
+                        
+                        // Box projection - ONLY vertical sides, not top/bottom
+                        // Texture layout: [Front][Right]
+                        //                 [Back] [Left]
+                        
+                        for (let i = 0; i < position.count; i++) {
+                            const x = position.getX(i);
+                            const y = position.getY(i);
+                            const z = position.getZ(i);
+                            
+                            const nx = normal ? normal.getX(i) : 0;
+                            const ny = normal ? normal.getY(i) : 0;
+                            const nz = normal ? normal.getZ(i) : 0;
+                            
+                            const absNx = Math.abs(nx);
+                            const absNy = Math.abs(ny);
+                            const absNz = Math.abs(nz);
+                            
+                            let u, v;
+                            
+                            // Height coordinate (0 to 1 from bottom to top)
+                            const vHeight = (z - bbox.min.z) / height;
+                            
+                            // Check if this is top/bottom face (Z-dominant normal)
+                            if (absNz > absNx && absNz > absNy) {
+                                // Top or Bottom face - map to center (gray area)
+                                u = 0.5;
+                                v = 0.5;
+                            } else if (absNx > absNy) {
+                                // Left or Right face (X-dominant) - VERTICAL SIDE
+                                const uPos = (y - bbox.min.y) / sizeY;
+                                if (nx > 0) {
+                                    // Right face - top-right quadrant
+                                    u = 0.5 + uPos * 0.5;
+                                    v = vHeight * 0.5;
+                                } else {
+                                    // Left face - bottom-right quadrant
+                                    u = 0.5 + (1 - uPos) * 0.5;
+                                    v = 0.5 + vHeight * 0.5;
+                                }
+                            } else {
+                                // Front or Back face (Y-dominant) - VERTICAL SIDE
+                                const uPos = (x - bbox.min.x) / sizeX;
+                                if (ny > 0) {
+                                    // Front face - top-left quadrant
+                                    u = uPos * 0.5;
+                                    v = vHeight * 0.5;
+                                } else {
+                                    // Back face - bottom-left quadrant
+                                    u = (1 - uPos) * 0.5;
+                                    v = 0.5 + vHeight * 0.5;
+                                }
+                            }
+                            
+                            uvs.push(u, v);
+                        }
+                        
+                        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+                        console.log('✓ Vertical-only UVs applied');
+                        
+                        // Apply material
+                        child.material = new THREE.MeshStandardMaterial({
+                            map: towerTexture,
+                            roughness: 0.6,
+                            metalness: 0.0
+                        });
+                        
+                        child.castShadow = true;
+                        child.receiveShadow = true;
+                    }
+                });
+                
+                scene.add(model);
+                loadingDiv.style.display = 'none';
+                console.log('✓ Photorealistic tower ready!');
+                
+                // Center camera
+                const box = new THREE.Box3().setFromObject(model);
+                const center = box.getCenter(new THREE.Vector3());
+                const size = box.getSize(new THREE.Vector3());
+                
+                controls.target.copy(center);
+                camera.position.set(
+                    center.x + size.x * 2,
+                    center.y + size.y * 1,
+                    center.z + size.z * 2
+                );
+            },
+            (xhr) => loadingDiv.textContent = `Loading... ${Math.round((xhr.loaded/xhr.total)*100)}%`,
+            (error) => {
+                console.error('Error:', error);
+                loadingDiv.textContent = 'Error. Check console.';
+                loadingDiv.style.color = 'red';
+            }
+        );
+        
+        // Animation
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
